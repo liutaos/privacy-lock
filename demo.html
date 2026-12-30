@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrivacyLock · 交互演示</title>
+<style>
+:root{
+  --bg:#0b0d12; --panel:#131720; --panel2:#181d28; --line:#252c3a;
+  --text:#e8ecf4; --muted:#8b95a9; --dim:#5f6a80; --accent:#4f8cff;
+  --accent2:#3b76e0; --green:#35c58f; --red:#f26d6d; --amber:#f0b35a;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh}
+button,input,select{font-family:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+
+/* topbar */
+.topbar{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(11,13,18,.92);position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:11px;font-weight:650;letter-spacing:-.01em;font-size:15px}
+.brand svg{width:20px;height:20px}
+.brand small{color:var(--muted);font-weight:400;font-size:12px;margin-left:4px}
+.nav{display:flex;gap:4px;background:var(--panel);padding:4px;border:1px solid var(--line);border-radius:10px}
+.nav button{padding:7px 15px;border-radius:7px;font-size:13px;color:var(--muted);transition:.18s}
+.nav button.on{background:var(--panel2);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+.nav button:hover:not(.on){color:var(--text)}
+.tag{font:11px var(--mono);color:var(--green);border:1px solid rgba(53,197,143,.35);background:rgba(53,197,143,.08);padding:4px 9px;border-radius:99px}
+
+.wrap{max-width:1280px;margin:0 auto;padding:28px}
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:20px}
+h1{font-size:24px;letter-spacing:-.03em;font-weight:650}
+.sub{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.6}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:11px var(--mono);color:var(--muted);border:1px solid var(--line);background:var(--panel);padding:5px 10px;border-radius:7px}
+
+/* layout */
+.grid{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card-h{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600}
+.card-h span.muted{font-weight:400;color:var(--dim);font-size:11px}
+.card-b{padding:16px}
+
+/* desktop stage */
+.stage{height:430px;position:relative;border-radius:11px;overflow:hidden;background:
+  radial-gradient(1200px 420px at 20% -10%,#1b2335 0%,transparent 65%),
+  linear-gradient(160deg,#121722 0%,#0d1017 100%);
+  border:1px solid #2b3344}
+.win{position:absolute;border-radius:10px;border:1px solid #323b4d;background:#1a202c;box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;transition:transform .2s,opacity .2s}
+.win-bar{height:34px;background:#222a38;border-bottom:1px solid #333d50;display:flex;align-items:center;padding:0 12px;gap:8px;font-size:12px;color:#c9d2e2}
+.win-dots{display:flex;gap:5px;margin-right:6px}
+.win-dots i{width:8px;height:8px;border-radius:50%;display:block}
+.win-dots i:nth-child(1){background:#e06c75}.win-dots i:nth-child(2){background:#e5c07b}.win-dots i:nth-child(3){background:#98c379}
+.win-body{padding:14px;font-size:12px;color:#9aa6bb;line-height:1.8}
+.msg{display:flex;gap:9px;align-items:flex-start;margin-bottom:11px}
+.ava{width:28px;height:28px;border-radius:7px;background:#2f7de1;flex:none;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:700}
+.bubble{background:#263040;border-radius:8px;padding:7px 10px;max-width:210px}
+.bubble.right{background:#2b5fa8;margin-left:auto}
+#winWx{left:34px;top:30px;width:330px;height:250px}
+#winBrowser{left:390px;top:52px;width:290px;height:205px}
+#winNote{left:250px;top:190px;width:250px;height:160px;z-index:3}
+.fake-line{height:8px;border-radius:4px;background:#2a3345;margin-bottom:10px}
+
+/* shield over target window ONLY */
+.shield{position:absolute;inset:0;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:rgba(16,19,27,.12);z-index:8;transition:background .25s,backdrop-filter .25s;text-align:center;padding:14px}
+.shield.acrylic{backdrop-filter:blur(var(--sblur)) saturate(160%);-webkit-backdrop-filter:blur(var(--sblur)) saturate(160%)}
+.shield .lockico{width:36px;height:36px;border-radius:10px;background:rgba(79,140,255,.16);border:1px solid rgba(79,140,255,.4);display:grid;place-items:center}
+.shield .stitle{font-size:13px;font-weight:650;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.shield .shint{font-size:11px;color:#cfd8e8;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.shield .sbtn{margin-top:2px;padding:7px 16px;border-radius:8px;background:var(--accent);font-size:12px;font-weight:600;color:#fff;box-shadow:0 6px 20px rgba(79,140,255,.35)}
+
+/* taskbar + tray cutout */
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:42px;background:rgba(18,22,31,.96);border-top:1px solid #2e3748;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:20}
+.tb-left{display:flex;align-items:center;gap:8px;font-size:11px;color:#8b95a9}
+.tb-app{padding:5px 9px;border-radius:6px;background:#232b3a;font-size:11px}
+.tb-app.b{background:#2d6abd;color:#fff}
+.tray{position:relative;display:flex;align-items:center;gap:10px;font:11px var(--mono);color:#a6b1c6}
+.tray-btn{width:28px;height:28px;border-radius:7px;background:#263145;border:1px solid #3a4a66;display:grid;place-items:center}
+.tray-btn:hover{border-color:var(--accent)}
+.tray-menu{position:absolute;right:0;bottom:38px;width:186px;background:#1b212e;border:1px solid #354056;border-radius:10px;padding:5px;box-shadow:0 14px 40px rgba(0,0,0,.6);z-index:30}
+.tray-menu button{width:100%;text-align:left;padding:9px 11px;border-radius:6px;font-size:12px;color:#dbe3f0}
+.tray-menu button:hover{background:#2b3548}
+.tray-menu .sep{height:1px;background:#313b4d;margin:4px 6px}
+
+/* controls */
+.acts{display:flex;flex-direction:column;gap:9px}
+.act{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);transition:.16s;text-align:left}
+.act:hover{border-color:#3d4a63;background:#1e2432}
+.act b{display:block;font-size:12.5px;font-weight:600}
+.act small{display:block;font-size:11px;color:var(--dim);margin-top:3px}
+.act kbd{font:10px var(--mono);color:#aeb9cc;background:#10141c;border:1px solid #30394b;border-radius:5px;padding:3px 6px;white-space:nowrap}
+.act.primary{border-color:rgba(79,140,255,.45);background:rgba(79,140,255,.09)}
+.act.danger:hover{border-color:rgba(242,109,109,.5)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px}
+.dot.locked{background:var(--amber)}
+.stat{display:flex;justify-content:space-between;font-size:12px;padding:8px 0;border-bottom:1px solid #202735}
+.stat:last-child{border:0}
+.stat span:first-child{color:var(--muted)}
+.stat span:last-child{font-family:var(--mono);font-size:11px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#20293a;border:1px solid #3b4a66;color:#e8ecf4;padding:10px 18px;border-radius:10px;font-size:13px;box-shadow:0 12px 34px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.25s;z-index:200}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* modal / pin dialog */
+/* PIN 叠层：不叠加二次全屏模糊，保留目标窗口已锁定的毛玻璃效果；输入与按钮走玻璃质感 */
+.scrim{position:fixed;inset:0;background:rgba(8,11,18,.28);display:grid;place-items:center;z-index:100}
+.pinbox{width:380px;background:rgba(24,30,42,.62);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:26px 26px 22px;box-shadow:0 26px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);text-align:center;animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+.accent-line{width:36px;height:3px;border-radius:2px;background:linear-gradient(90deg,rgba(79,140,255,.5),#7db0ff,rgba(79,140,255,.5));margin:0 auto 16px}
+.pinbox h2{font-size:17px;font-weight:650;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.pinbox .hint{font-size:12px;color:#b7c2d6;margin-top:8px;line-height:1.5}
+.pinbox input{width:100%;height:42px;margin-top:14px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;text-align:center;font:17px var(--mono);letter-spacing:.18em;outline:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.pinbox input:focus{border-color:rgba(110,157,255,.85);background:rgba(79,140,255,.10);box-shadow:0 0 0 3px rgba(79,140,255,.16),inset 0 1px 0 rgba(255,255,255,.12)}
+.pinbox .err{color:#ff9b9b;font-size:11px;height:18px;margin-top:6px}
+.pinbox .go{width:100%;height:40px;border-radius:10px;background:rgba(79,140,255,.42);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(140,185,255,.45);font-size:13px;font-weight:650;color:#fff;margin-top:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 24px rgba(79,140,255,.18)}
+.pinbox .go:hover{background:rgba(79,140,255,.58)}
+.pinbox .cancel{margin-top:12px;font-size:12px;color:var(--dim)}
+.pinbox .cancel:hover{color:var(--text)}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+
+/* settings window replica */
+.setwin{width:920px;max-width:96vw;max-height:88vh;background:#131720;border:1px solid #333d52;border-radius:14px;box-shadow:0 30px 90px rgba(0,0,0,.7);display:flex;flex-direction:column;overflow:hidden}
+.setbar{height:44px;background:#1a202c;border-bottom:1px solid #2c3547;display:flex;align-items:center;justify-content:space-between;padding:0 15px;cursor:move;user-select:none;font-size:13px;font-weight:600}
+.setbar .x{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--muted);font-size:16px}
+.setbar .x:hover{background:#2c3547;color:#fff}
+.setbody{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px;overflow:auto}
+@media(max-width:760px){.setbody{grid-template-columns:1fr}}
+.scard{background:#181d28;border:1px solid #262f40;border-radius:11px;padding:14px}
+.scard h3{font-size:13px;margin-bottom:4px}
+.scard .desc{font-size:11px;color:var(--dim);margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:12px}
+.row label{color:#c8d1e0}
+.row small{display:block;color:var(--dim);font-size:10.5px;margin-top:2px}
+.sw{width:36px;height:20px;border-radius:99px;background:#333d50;position:relative;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#cbd4e4;top:3px;left:3px;transition:.2s}
+.sw.on{background:var(--accent)}
+.sw.on::after{left:19px;background:#fff}
+input[type=range]{width:130px;accent-color:var(--accent)}
+.num{width:62px;height:28px;border-radius:6px;border:1px solid #334056;background:#0e121a;text-align:center;font:12px var(--mono);outline:none}
+.num:focus{border-color:var(--accent)}
+.hkrow{display:flex;align-items:center;gap:8px;padding:6px 0}
+.hkrow span{width:44px;font-size:12px;color:#c8d1e0}
+.hkbtn{flex:1;height:30px;border-radius:7px;background:#0e121a;border:1px solid #334056;font:11px var(--mono);color:#d6deec}
+.hkbtn.rec{border-color:var(--accent);color:#fff;background:rgba(79,140,255,.18)}
+.hkclr{padding:0 9px;height:30px;border-radius:7px;border:1px solid #334056;font-size:11px;color:var(--muted)}
+.hkclr:hover{color:var(--text)}
+.hknote{font-size:10px;color:var(--dim);width:44px;text-align:right}
+.proglist{height:150px;overflow:auto;border:1px solid #2a3345;border-radius:8px;background:#0e121a;padding:6px}
+.prog{display:flex;align-items:center;gap:8px;padding:6px 7px;border-radius:6px;font-size:12px;cursor:pointer}
+.prog:hover{background:#1a2130}
+.prog input{accent-color:var(--accent)}
+.prog .pn{font:10.5px var(--mono);color:var(--dim);margin-left:auto}
+.colors{display:flex;align-items:center;gap:8px}
+.swatch{width:28px;height:28px;border-radius:7px;border:1px solid #39445a}
+.setfoot{height:52px;border-top:1px solid #2c3547;background:#161b25;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 16px}
+.btn{padding:8px 16px;border-radius:8px;font-size:12.5px;font-weight:600}
+.btn.ghost{border:1px solid #37425a;color:#c8d1e0}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent2)}
+
+/* json view */
+pre.json{font:12px/1.7 var(--mono);color:#c6d4eb;background:#0e121a;border:1px solid #262f40;border-radius:10px;padding:18px;overflow:auto;max-height:520px;white-space:pre-wrap;word-break:break-all}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:16px}
+.kv .card{padding:13px 15px}
+.kv b{display:block;font-size:19px;letter-spacing:-.02em;margin-top:5px}
+.kv span{font-size:11px;color:var(--muted)}
+.note{font-size:11.5px;color:var(--muted);line-height:1.65;margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(79,140,255,.07);border:1px solid rgba(79,140,255,.2)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#4f8cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="#4f8cff"/></svg>
+    PrivacyLock <small>交互演示</small>
+  </div>
+  <div class="nav">
+    <button class="on" data-view="demo">实时演示</button>
+    <button data-view="settings">设置界面</button>
+    <button data-view="config">配置 JSON</button>
+  </div>
+  <div class="tag">Rust · Win32 · 单文件 exe</div>
+</div>
+
+<div class="wrap">
+
+<!-- ============ VIEW 1: DEMO ============ -->
+<section id="view-demo">
+  <div class="view-head">
+    <div>
+      <h1>窗口级隐私锁</h1>
+      <div class="sub">只遮挡受保护的目标窗口，不挡任务栏托盘、不挡其他程序。模拟当前 <code>privacy-lock.json</code> 的实际行为。</div>
+    </div>
+    <div class="chips">
+      <span class="chip">PIN ≥ 4 位</span>
+      <span class="chip">失焦即锁</span>
+      <span class="chip">空闲 5 分钟仅锁目标</span>
+      <span class="chip">快捷解锁免 PIN</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-h">模拟桌面 <span class="muted">遮罩精准贴合微信窗口 · 托盘始终放行</span></div>
+      <div class="card-b">
+        <div class="stage" id="stage">
+          <!-- 微信（受保护） -->
+          <div class="win" id="winWx">
+            <div class="win-bar"><div class="win-dots"><i></i><i></i><i></i></div>微信 · 私密对话</div>
+            <div class="win-body">
+              <div class="msg"><div class="ava">A</div><div class="bubble">这份方案今晚发你，先别给别人看</div></div>
+              <div class="msg"><div class="bubble right">收到，我这边锁一下窗口</div></div>
+              <div class="msg"><div class="ava">A</div><div class="bubble">合同金额和报价都在上面的文件里</div></div>
+            </div>
+            <div class="shield" id="shieldWx">
+              <div class="lockico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7db0ff" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+              <div class="stitle">隐私已锁定</div>
+              <div class="shint" id="shieldHint">点击输入 PIN 解锁 · 或按快捷解锁热键</div>
+              <button class="sbtn" id="shieldBtn">输入 PIN 解锁</button>
+            </div>
+          </div>
+          <!-- 其他程序（不受保护） -->
+          <div class="win" id="winBrowser">
+            <div class="win-bar"><div class="win-dots"><i></i><i></i><i></i></div>浏览器 · 公开页面</div>
+            <div class="win-body"><div class="fake-line" style="width:72%"></div><div class="fake-line" style="width:90%"></div><div class="fake-line" style="width:55%"></div><div style="color:#5e6b82;margin-top:14px">非受保护窗口，始终可见可用</div></div>
+          </div>
+          <div class="win" id="winNote">
+            <div class="win-bar"><div class="win-dots"><i></i><i></i><i></i></div>记事本</div>
+            <div class="win-body"><div class="fake-line" style="width:80%"></div><div class="fake-line" style="width:64%"></div></div>
+          </div>
+
+          <div class="taskbar">
+            <div class="tb-left"><span>⊞</span><span class="tb-app b">微信</span><span class="tb-app">浏览器</span></div>
+            <div class="tray">
+              <span>🔒 托盘放行</span>
+              <button class="tray-btn" id="trayBtn" title="隐私锁托盘图标">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7db0ff" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              </button>
+              <div class="tray-menu hidden" id="trayMenu">
+                <button id="tmLock">立即锁定</button>
+                <button id="tmSettings">设置...</button>
+                <div class="sep"></div>
+                <button id="tmExit">退出（需 PIN）</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="note" id="demoNote">演示 PIN 为 <b>1234</b>（最少 4 位，可在设置里改）。点托盘图标查看菜单：<b>没有「快捷解锁」项</b>；快捷解锁只能通过热键触发。</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-h">触发动作 <span class="muted">模拟真实入口</span></div>
+        <div class="card-b acts">
+          <button class="act primary" id="actLock"><span><b>手动锁定（只锁目标）</b><small>清会话 + 无视延迟重贴遮罩</small></span><kbd id="hkLockLbl">Ctrl+Alt+Shift+L</kbd></button>
+          <button class="act" id="actQuick"><span><b>快捷解锁（免 PIN）</b><small>直接放行受保护窗口，不弹窗</small></span><kbd id="hkUnlockLbl">Ctrl+Alt+Shift+U</kbd></button>
+          <button class="act" id="actBlur"><span><b>模拟窗口失焦</b><small>按 lock_on_blur 触发锁定</small></span><kbd>Event</kbd></button>
+          <button class="act" id="actIdle"><span><b>模拟空闲超时</b><small>5 分钟无操作 → 只重贴目标遮罩</small></span><kbd>5 min</kbd></button>
+          <button class="act" id="actSettings"><span><b>打开设置</b><small>先过 PIN 验证小窗</small></span><kbd id="hkSettingsLbl">Ctrl+Alt+Shift+S</kbd></button>
+          <button class="act danger" id="actExit"><span><b>退出程序</b><small>全屏 PIN 验证后才放行</small></span><kbd>PIN</kbd></button>
+          <button class="act" id="actFirst"><span><b>模拟首次使用</b><small>清空 PIN，重走首次设置流程</small></span><kbd>Reset</kbd></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">实时状态</div>
+        <div class="card-b">
+          <div class="stat"><span>受保护窗口</span><span id="stProt">weixin</span></div>
+          <div class="stat"><span>目标遮罩</span><span id="stShield">已遮挡</span></div>
+          <div class="stat"><span>放行会话</span><span id="stSession">未激活</span></div>
+          <div class="stat"><span>空闲计时</span><span id="stIdle">0 / 5 min</span></div>
+          <div class="stat"><span>PIN 状态</span><span id="stPin">已设置（演示 1234）</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VIEW 2: SETTINGS ============ -->
+<section id="view-settings" class="hidden">
+  <div class="view-head">
+    <div>
+      <h1>设置界面</h1>
+      <div class="sub">对应实际软件 920×680 自绘设置窗：可拖动、无闪烁、滚轮分区。演示里改动会实时同步到配置 JSON。</div>
+    </div>
+    <div class="chips"><span class="chip">已有 PIN 时进入需验证</span><span class="chip">改 PIN 需验当前 PIN</span></div>
+  </div>
+  <div class="card" style="padding:12px">
+    <div class="setwin" id="setwin">
+      <div class="setbar" id="setbar"><span>隐私锁 · 设置</span><button class="x" id="setClose" title="关闭">×</button></div>
+      <div class="setbody">
+        <!-- 左列 -->
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="scard">
+            <h3>触发与会话</h3><div class="desc">什么时候锁、锁多久</div>
+            <div class="row"><div><label>失焦自动锁定</label><small>离开受保护窗口立即遮挡</small></div><div class="sw on" data-cfg="lock_on_blur"></div></div>
+            <div class="row"><div><label>失焦延迟（秒）</label><small>0 = 立即锁定</small></div><input class="num" type="number" min="0" max="600" data-cfg="blur_delay_sec"></div>
+            <div class="row"><div><label>空闲自动锁定</label><small>无操作超时后仅重贴目标遮罩</small></div><div class="sw on" data-cfg="lock_on_idle"></div></div>
+            <div class="row"><div><label>空闲时长（分钟）</label><small>1–1440</small></div><input class="num" type="number" min="1" max="1440" data-cfg="idle_minutes"></div>
+            <div class="row"><div><label>会话制解锁</label><small>输一次 PIN 放行全部受保护窗口，直到手动或空闲锁定</small></div><div class="sw on" data-cfg="session_unlock"></div></div>
+            <div class="row"><div><label>开机自启</label><small>写入启动项</small></div><div class="sw" data-cfg="start_with_windows"></div></div>
+          </div>
+          <div class="scard">
+            <h3>受保护程序</h3><div class="desc">演示用示例列表；实际软件只扫描本机真实 exe，不预置未安装程序</div>
+            <div class="proglist" id="proglist"></div>
+          </div>
+        </div>
+        <!-- 右列 -->
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="scard">
+            <h3>遮罩外观</h3><div class="desc">毛玻璃 + 可调高斯模糊 + 暗化</div>
+            <div class="row"><div><label>模糊强度</label><small>0–60，抓取目标窗口实时模糊</small></div><input type="range" min="0" max="60" data-cfg="background_blur"><span class="num" style="border:0;background:none" id="blurVal"></span></div>
+            <div class="row"><div><label>暗化程度</label><small>0–100，建议 ≥ 60 防窥更彻底</small></div><input type="range" min="0" max="100" data-cfg="background_dim"><span class="num" style="border:0;background:none" id="dimVal"></span></div>
+            <div class="row"><div><label>DWM Acrylic</label><small>无抓图时回退亚克力材质</small></div><div class="sw on" data-cfg="acrylic"></div></div>
+            <div class="row"><div><label>底色</label><small>HEX，无背景图时生效</small></div><div class="colors"><input class="num" style="width:82px" data-cfg="background_color"><div class="swatch" id="swatch"></div></div></div>
+            <div class="row"><div><label>自定义背景图</label><small>留空则使用模糊抓取图</small></div><input class="num" style="width:150px" placeholder="可选图片路径" data-cfg="background_image"></div>
+          </div>
+          <div class="scard">
+            <h3>快捷键</h3><div class="desc">用户自定义录制；清空即禁用</div>
+            <div class="hkrow"><span>锁定</span><button class="hkbtn" data-hk="hotkey_lock"></button><button class="hkclr" data-clr="hotkey_lock">清空</button><div class="hknote">仅目标</div></div>
+            <div class="hkrow"><span>设置</span><button class="hkbtn" data-hk="hotkey_settings"></button><button class="hkclr" data-clr="hotkey_settings">清空</button><div class="hknote">需 PIN</div></div>
+            <div class="hkrow"><span>解锁</span><button class="hkbtn" data-hk="hotkey_unlock"></button><button class="hkclr" data-clr="hotkey_unlock">清空</button><div class="hknote">免 PIN</div></div>
+          </div>
+          <div class="scard">
+            <h3>修改解锁 PIN</h3><div class="desc">至少 4 位纯数字，无上限；已有 PIN 时修改需先验证当前 PIN</div>
+            <div class="row"><div><label>新 PIN</label></div><input class="num" style="width:150px" type="password" id="newPin" placeholder="留空不改"></div>
+          </div>
+        </div>
+      </div>
+      <div class="setfoot"><button class="btn ghost" id="setCancel">取消</button><button class="btn primary" id="setSave">保存设置</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VIEW 3: CONFIG ============ -->
+<section id="view-config" class="hidden">
+  <div class="view-head">
+    <div>
+      <h1>配置预览</h1>
+      <div class="sub">与 <code>privacy-lock.json</code> 字段一一对应。原子写（.tmp + rename）+ .json.bak 备份，损坏自动恢复备份。</div>
+    </div>
+    <button class="btn primary" id="dlCfg">导出 privacy-lock.json</button>
+  </div>
+  <div class="kv">
+    <div class="card"><span>保护范围</span><b id="kvProt">1 个程序</b></div>
+    <div class="card"><span>PIN 存储</span><b>SHA-256 盐哈希</b></div>
+    <div class="card"><span>失焦延迟</span><b id="kvDelay">0 秒</b></div>
+    <div class="card"><span>空闲超时</span><b id="kvIdle">5 分钟</b></div>
+  </div>
+  <pre class="json" id="jsonOut"></pre>
+  <div class="note">演示里 PIN 明文仅用于交互说明；实际程序只保存 <code>pin_hash</code>，盐为 <code>privacy-lock-v1:</code> + SHA-256，从不落盘明文。连续输错 3 次起指数退避（2s → 60s），并拦截 <code>WM_PASTE</code>。</div>
+</section>
+
+</div>
+
+<!-- PIN 模态 -->
+<div class="scrim hidden" id="pinScrim">
+  <div class="pinbox" id="pinBox">
+    <div class="accent-line"></div>
+    <h2 id="pinTitle">设置验证</h2>
+    <div class="hint" id="pinHint">请输入 PIN 以打开设置</div>
+    <input id="pin1" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+    <input id="pin2" type="password" inputmode="numeric" placeholder="确认 PIN" autocomplete="off" class="hidden">
+    <div class="err" id="pinErr"></div>
+    <button class="go" id="pinGo">验证并进入</button>
+    <button class="cancel" id="pinCancel">取消</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULTS = {
+  lock_on_blur:true, blur_delay_sec:0, session_unlock:true, lock_on_idle:true,
+  idle_minutes:5, protected_processes:["weixin"], start_with_windows:false,
+  pin_hash:"DEMO_HASH_OF_1234", background_image:"", background_blur:10,
+  background_dim:12, acrylic:true, background_color:"10131B",
+  hotkey_lock:"Ctrl+Alt+Shift+L", hotkey_settings:"Ctrl+Alt+Shift+S", hotkey_unlock:"Ctrl+Alt+Shift+U"
+};
+const PROGRAMS = [
+  {label:"微信",process:"weixin"},{label:"QQ",process:"qq"},
+  {label:"钉钉",process:"dingtalk"},{label:"企业微信",process:"wxwork"},
+  {label:"浏览器",process:"chrome"},{label:"VS Code",process:"code"},
+  {label:"记事本",process:"notepad"},{label:"Telegram",process:"telegram"}
+];
+let cfg = structuredClone(DEFAULTS);
+let pin = "1234";                 // 演示用内存 PIN
+let shielded = true;              // 微信目标是否被遮挡
+let session = false;              // 放行会话
+let idleSec = 0;
+let pending = null;               // PIN 模态动作
+let pendingNewPin = "";           // 改 PIN 时暂存新 PIN
+let firstTimeMode = false;
+let recTarget = null;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2400); }
+
+function applyShield(){
+  const el=$("#shieldWx");
+  el.classList.toggle("hidden",!shielded || session);
+  if(shielded && !session){
+    el.style.setProperty("--sblur", cfg.background_blur+"px");
+    if(cfg.acrylic) el.classList.add("acrylic"); else el.classList.remove("acrylic");
+    const dim = cfg.background_dim/100;
+    el.style.background = `rgba(${parseInt(cfg.background_color.slice(0,2),16)||16},${parseInt(cfg.background_color.slice(2,4),16)||19},${parseInt(cfg.background_color.slice(4,6),16)||27},${dim})`;
+  }
+  renderState();
+}
+function renderState(){
+  $("#stProt").textContent = cfg.protected_processes.join(", ")||"无";
+  $("#stShield").textContent = (shielded&&!session) ? "已遮挡（仅目标）" : "未遮挡";
+  $("#stShield").style.color = (shielded&&!session) ? "var(--amber)" : "var(--green)";
+  $("#stSession").textContent = session ? "放行中" : "未激活";
+  $("#stIdle").textContent = `${(idleSec/60).toFixed(0)} / ${cfg.idle_minutes} min`;
+  $("#stPin").textContent = pin ? (firstTimeMode ? "未设置（首次流程）" : "已设置（演示 "+pin+"）") : "未设置";
+  $("#hkLockLbl").textContent = cfg.hotkey_lock||"未设置";
+  $("#hkSettingsLbl").textContent = cfg.hotkey_settings||"未设置";
+  $("#hkUnlockLbl").textContent = cfg.hotkey_unlock||"未设置";
+  $("#shieldHint").textContent = cfg.hotkey_unlock ? "点击输入 PIN 解锁 · 或按快捷解锁热键" : "点击输入 PIN 解锁";
+  $("#kvProt").textContent = cfg.protected_processes.length+" 个程序";
+  $("#kvDelay").textContent = cfg.blur_delay_sec+" 秒";
+  $("#kvIdle").textContent = cfg.idle_minutes+" 分钟";
+  $("#jsonOut").textContent = JSON.stringify(cfg,null,2)
+    .replace(/("pin_hash":\s*")[^"]*(")/, '$1'+(pin?"<sha256-salt-hash>":"")+'$2');
+}
+function lockTarget(reason){
+  if(!cfg.protected_processes.includes("weixin")){
+    toast("微信未勾选为受保护程序，当前无目标可遮挡");
+    return;
+  }
+  shielded=true; session=false; $("#pinBox").classList.remove("shake");
+  applyShield();
+  toast(reason+"：只重贴受保护窗口遮罩");
+}
+function quickUnlock(){
+  if(!pin && !firstTimeMode){ openPin("first", "首次使用，请设置解锁 PIN（至少 4 位数字）", "设置并解锁"); return; }
+  if(!shielded && !session){ toast("已是解锁状态"); return; }
+  session = cfg.session_unlock;
+  if(!session){ shielded=false; }
+  applyShield();
+  toast(cfg.hotkey_unlock?`快捷解锁（${cfg.hotkey_unlock}）：免 PIN 直接放行`:"快捷解锁：免 PIN 直接放行");
+}
+function openPin(kind, title, hint, btnText){
+  pending=kind; $("#pinTitle").textContent=title; $("#pinHint").textContent=hint;
+  $("#pinGo").textContent=btnText; $("#pinErr").textContent="";
+  $("#pin2").classList.toggle("hidden",kind!=="first");
+  $("#pin1").value=""; $("#pin2").value="";
+  $("#pinScrim").classList.remove("hidden");
+  setTimeout(()=>$("#pin1").focus(),40);
+}
+function closePin(){ $("#pinScrim").classList.add("hidden"); pending=null; pendingNewPin=""; }
+
+function submitPin(){
+  const v1=$("#pin1").value.trim(), v2=$("#pin2").value.trim();
+  const err=t=>{ $("#pinErr").textContent=t; const b=$("#pinBox"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); $("#pin1").value=""; $("#pin2").value=""; $("#pin1").focus(); };
+  if(pending==="first"){
+    if(v1.length<4){ err("PIN 至少 4 位数字"); return; }
+    if(!/^\d+$/.test(v1)){ err("PIN 只能包含数字"); return; }
+    if(v1!==v2){ err("两次输入不一致"); return; }
+    pin=v1; cfg.pin_hash="<sha256-salt-hash>"; firstTimeMode=false; closePin();
+    applyShield(); renderConfigControls(); toast("PIN 已设置，之后进设置/退出均需验证");
+    return;
+  }
+  if(!pin){ err("尚未设置 PIN"); return; }
+  if(v1!==pin){ err("PIN 错误"); return; }
+  const k=pending, np=pendingNewPin; closePin();
+  if(k==="overlay"){ quickUnlock(); }
+  else if(k==="settings"){ showView("settings"); toast("PIN 验证通过，进入设置"); }
+  else if(k==="save"){
+    if(np){ pin=np; cfg.pin_hash="<sha256-salt-hash>"; firstTimeMode=false; }
+    commitSettings(); toast("新 PIN 已生效");
+  }
+  else if(k==="exit"){ toast("退出验证通过（演示不关闭页面）"); }
+}
+
+/* views */
+function showView(v){
+  $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
+  ["demo","settings","config"].forEach(x=>$("#view-"+x).classList.toggle("hidden",x!==v));
+  if(v==="config") renderState();
+  if(v==="settings") renderConfigControls();
+}
+$$(".nav button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+
+/* demo actions */
+$("#actLock").onclick=()=>lockTarget("手动锁定");
+$("#actQuick").onclick=()=>quickUnlock();
+$("#actBlur").onclick=()=>lockTarget("失焦自动锁定");
+$("#actIdle").onclick=()=>{ idleSec=cfg.idle_minutes*60; lockTarget("空闲超时锁定"); };
+$("#actSettings").onclick=()=>{
+  if(firstTimeMode||!pin){ showView("settings"); toast("首次使用：直接在设置里设置 PIN"); }
+  else openPin("settings","设置验证","请输入 PIN 以打开设置","验证并进入");
+};
+$("#actExit").onclick=()=>{
+  if(firstTimeMode||!pin){ toast("尚未设置 PIN，退出无需验证"); return; }
+  openPin("exit","退出验证","请输入 PIN 以退出程序","验证并退出");
+};
+$("#actFirst").onclick=()=>{
+  pin=""; cfg.pin_hash=""; firstTimeMode=true; session=false;
+  renderState(); renderConfigControls();
+  openPin("first","设置验证","首次使用，请设置解锁 PIN（至少 4 位数字）","设置并解锁");
+};
+$("#shieldBtn").onclick=()=>{
+  if(firstTimeMode||!pin){ openPin("first","设置验证","首次使用，请设置解锁 PIN（至少 4 位数字）","设置并解锁"); return; }
+  openPin("overlay","隐私已锁定","请输入 PIN 解锁","解锁");
+};
+
+/* tray */
+$("#trayBtn").onclick=e=>{ e.stopPropagation(); $("#trayMenu").classList.toggle("hidden"); };
+document.addEventListener("click",e=>{ if(!e.target.closest(".tray")) $("#trayMenu").classList.add("hidden"); });
+$("#tmLock").onclick=()=>{ $("#trayMenu").classList.add("hidden"); lockTarget("托盘·立即锁定"); };
+$("#tmSettings").onclick=()=>{ $("#trayMenu").classList.add("hidden"); $("#actSettings").click(); };
+$("#tmExit").onclick=()=>{ $("#trayMenu").classList.add("hidden"); $("#actExit").click(); };
+
+/* pin modal */
+$("#pinGo").onclick=submitPin;
+$("#pinCancel").onclick=closePin;
+$("#pin1").addEventListener("keydown",e=>{
+  if(e.key!=="Enter") return;
+  e.preventDefault();
+  if(!$("#pin2").classList.contains("hidden")) $("#pin2").focus();
+  else submitPin();
+});
+$("#pin2").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){ e.preventDefault(); $("#pinGo").focus(); }
+});
+$("#pinGo").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); submitPin(); } });
+
+/* settings controls */
+function renderConfigControls(){
+  $$("[data-cfg]").forEach(el=>{
+    const k=el.dataset.cfg, v=cfg[k];
+    if(el.classList.contains("sw")) el.classList.toggle("on",!!v);
+    else el.value=v;
+  });
+  $("#blurVal").textContent=cfg.background_blur;
+  $("#dimVal").textContent=cfg.background_dim;
+  $("#swatch").style.background="#"+cfg.background_color;
+  $$("[data-hk]").forEach(b=>{ b.textContent=cfg[b.dataset.hk]||"未设置"; b.classList.toggle("rec",recTarget===b.dataset.hk); });
+  $("#proglist").innerHTML=PROGRAMS.map(p=>{
+    const on=cfg.protected_processes.includes(p.process);
+    return `<label class="prog"><input type="checkbox" data-prog="${p.process}" ${on?"checked":""}><span>${p.label}</span><span class="pn">${p.process}.exe</span></label>`;
+  }).join("");
+  $$("[data-prog]").forEach(c=>c.onchange=()=>{
+    const p=c.dataset.prog;
+    if(c.checked){ if(!cfg.protected_processes.includes(p)) cfg.protected_processes.push(p); }
+    else cfg.protected_processes=cfg.protected_processes.filter(x=>x!==p);
+    applyShield();
+  });
+}
+$$("[data-cfg]").forEach(el=>{
+  const k=el.dataset.cfg;
+  const handler=()=>{
+    if(el.classList.contains("sw")){ cfg[k]=!cfg[k]; el.classList.toggle("on",cfg[k]); }
+    else if(el.type==="range"){ cfg[k]=+el.value; $("#"+k+"Val").textContent=el.value; applyShield(); }
+    else if(el.type==="number"){ cfg[k]=Math.max(+el.min||0,Math.min(+el.max||9999,+el.value||0)); el.value=cfg[k]; applyShield(); }
+    else cfg[k]=el.value;
+    renderState();
+  };
+  el.addEventListener("input",handler); el.addEventListener("change",handler);
+});
+$$("[data-hk]").forEach(b=>b.onclick=()=>{
+  recTarget=b.dataset.hk; renderConfigControls(); toast("请按下组合键（演示直接设为 Ctrl+Alt+Shift+X）");
+  const onKey=e=>{
+    if(!recTarget) return;
+    e.preventDefault(); e.stopPropagation();
+    const parts=[];
+    if(e.ctrlKey) parts.push("Ctrl"); if(e.altKey) parts.push("Alt");
+    if(e.shiftKey) parts.push("Shift"); if(e.metaKey) parts.push("Win");
+    const k=e.key.length===1?e.key.toUpperCase():e.key;
+    if(e.key==="Escape"){ recTarget=null; renderConfigControls(); window.removeEventListener("keydown",onKey,true); return; }
+    if(!["Control","Alt","Shift","Meta"].includes(e.key)){
+      parts.push(k);
+      cfg[recTarget]=parts.join("+");
+      recTarget=null; renderConfigControls(); window.removeEventListener("keydown",onKey,true);
+      toast("快捷键已录制，点「保存设置」生效");
+    }
+  };
+  setTimeout(()=>window.addEventListener("keydown",onKey,true),0);
+});
+$$("[data-clr]").forEach(b=>b.onclick=()=>{ cfg[b.dataset.clr]=""; recTarget=null; renderConfigControls(); toast("快捷键已清空"); });
+
+/* draggable settings window */
+(function(){
+  const bar=$("#setbar"), win=$("#setwin"); let drag=null;
+  bar.addEventListener("pointerdown",e=>{
+    if(e.target.closest(".x")) return;
+    const r=win.getBoundingClientRect(); drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+    win.style.position="fixed"; win.style.left=r.left+"px"; win.style.top=r.top+"px";
+    win.style.margin="0"; win.style.zIndex="90";
+    bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener("pointermove",e=>{
+    if(!drag) return;
+    win.style.left=Math.max(0,Math.min(innerWidth-100,e.clientX-drag.dx))+"px";
+    win.style.top=Math.max(0,Math.min(innerHeight-44,e.clientY-drag.dy))+"px";
+  });
+  bar.addEventListener("pointerup",()=>drag=null);
+})();
+function resetSetwinPos(){ const w=$("#setwin"); w.style.position=""; w.style.left=""; w.style.top=""; w.style.margin=""; w.style.zIndex=""; }
+$("#setClose").onclick=$("#setCancel").onclick=()=>{ recTarget=null; resetSetwinPos(); showView("demo"); };
+$("#setSave").onclick=()=>{
+  const np=$("#newPin").value.trim();
+  if(np){
+    if(np.length<4||!/^\d+$/.test(np)){ toast("新 PIN 至少 4 位纯数字"); return; }
+    if(!firstTimeMode && pin){
+      // 已有 PIN：保存前先验证当前 PIN
+      pendingNewPin=np;
+      $("#newPin").value="";
+      openPin("save","修改 PIN","请输入当前 PIN 以确认修改","验证并保存");
+      return;
+    }
+    pin=np; cfg.pin_hash="<sha256-salt-hash>"; firstTimeMode=false;
+  }
+  commitSettings();
+};
+function commitSettings(){
+  $("#newPin").value=""; recTarget=null; resetSetwinPos();
+  applyShield(); showView("demo");
+  toast("设置已保存并同步到配置 JSON");
+}
+$("#dlCfg").onclick=()=>{
+  const blob=new Blob([JSON.stringify(cfg,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="privacy-lock.json"; a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+/* 空闲计时由「模拟空闲超时」按钮手动触发，避免演示中意外锁定 */
+applyShield(); renderConfigControls(); renderState();
+</script>
+</body>
+</html>

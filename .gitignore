@@ -1,0 +1,5 @@
+/target/
+/privacy-lock.json
+/privacy-lock.json.bak
+*.png
+*.tmp
