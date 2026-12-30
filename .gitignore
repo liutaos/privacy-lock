@@ -2,5 +2,5 @@
 /PrivacyLock.exe
 /privacy-lock.json
 /privacy-lock.json.bak
-*.png
+/*.png
 *.tmp
