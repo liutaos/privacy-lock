@@ -16,7 +16,7 @@ Windows 指定窗口防窥锁。Rust 单文件 EXE，不用装 Node / Python，�
 
 ## 使用
 
-直接运行 `PrivacyLock.exe`。首次进入设置时设置 PIN（≥4 位），然后从程序列表勾选要保护的程序。
+从 [Releases](https://github.com/liutaos/privacy-lock/releases) 下载 `PrivacyLock.exe`，或自行编译。首次进入设置时设置 PIN（≥4 位），然后从程序列表勾选要保护的程序。仓库不跟踪编译产物，可执行文件只通过 Release 分发。
 
 默认热键（均可在设置里重录或清空）：
 
